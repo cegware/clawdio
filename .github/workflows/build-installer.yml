@@ -1,0 +1,99 @@
+name: Build ClawdIO Installer
+
+# Distribution mechanism for the ClawdIO desktop app: pushing a version tag (v0.1.0, v1.2.3, ...)
+# builds a Windows installer .exe via PyInstaller + Inno Setup and publishes it to a GitHub
+# Release, so end users can download a ready-made installer without installing Python themselves.
+# workflow_dispatch is included for manual/test runs (e.g. to sanity-check a change to the spec
+# or .iss files before cutting a real tag).
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write  # required to create/update a GitHub Release and upload the asset to it
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r daemon/requirements.txt pyinstaller
+        shell: pwsh
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+        shell: pwsh
+
+      - name: Build with PyInstaller (onedir)
+        run: |
+          pyinstaller installer/clawdio.spec --distpath installer/dist --workpath installer/build --noconfirm
+        shell: pwsh
+
+      - name: Verify PyInstaller output
+        run: |
+          if (-not (Test-Path "installer/dist/ClawdIO/ClawdIO.exe")) {
+            Write-Error "PyInstaller build did not produce installer/dist/ClawdIO/ClawdIO.exe"
+            exit 1
+          }
+        shell: pwsh
+
+      - name: Compile installer with Inno Setup
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source } else {
+              Write-Error "ISCC.exe not found after choco install innosetup"
+              exit 1
+            }
+          }
+          & $iscc "installer/clawdio.iss"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "ISCC compilation failed with exit code $LASTEXITCODE"
+            exit 1
+          }
+        shell: pwsh
+
+      - name: Locate built installer
+        id: find_installer
+        run: |
+          $installer = Get-ChildItem -Path "installer/dist" -Filter "ClawdIOSetup-*.exe" -File | Select-Object -First 1
+          if (-not $installer) {
+            Write-Error "No ClawdIOSetup-*.exe found in installer/dist after ISCC compile"
+            exit 1
+          }
+          Write-Host "Found installer: $($installer.FullName)"
+          "installer_path=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "installer_name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+        shell: pwsh
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.find_installer.outputs.installer_name }}
+          path: ${{ steps.find_installer.outputs.installer_path }}
+          if-no-files-found: error
+
+      - name: Attach installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          files: ${{ steps.find_installer.outputs.installer_path }}
+          generate_release_notes: true
+          draft: false

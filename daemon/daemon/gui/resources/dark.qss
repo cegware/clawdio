@@ -1,0 +1,232 @@
+/* ClawdIO dark theme — near-black base, warm amber accent.
+   Token gauges keep green/yellow/red (set programmatically in
+   main_window.py's gauge_color()) since those colors already carry
+   meaning established by the firmware; nothing else in this stylesheet
+   reuses them. */
+
+* {
+    font-family: "Segoe UI", "Inter", sans-serif;
+    font-size: 13px;
+    color: #e8e6e3;
+}
+
+QMainWindow, QWidget {
+    background-color: #121214;
+}
+
+QWidget#navList {
+    background-color: #0b0b0d;
+    border: none;
+}
+
+QListWidget {
+    background-color: #17171a;
+    border: 1px solid #232327;
+    border-radius: 6px;
+    outline: none;
+}
+
+QListWidget#navList {
+    border-radius: 0;
+    border: none;
+    padding-top: 12px;
+}
+
+QListWidget::item {
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 2px 6px;
+}
+
+QListWidget#navList::item {
+    padding: 12px 16px;
+    margin: 3px 8px;
+    font-weight: 600;
+    color: #b8b8c0;
+}
+
+QListWidget::item:selected {
+    background-color: #3a2f55;
+    color: #f2e9ff;
+}
+
+QListWidget#navList::item:selected {
+    background-color: #3a2f55;
+    color: #d9b8ff;
+    border-left: 3px solid #a97cf5;
+}
+
+QListWidget::item:hover {
+    background-color: #201f26;
+}
+
+QLabel#pageTitle {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f2f0ee;
+    margin-bottom: 4px;
+}
+
+QLabel#sectionLabel {
+    font-size: 14px;
+    font-weight: 600;
+    color: #d9b8ff;
+}
+
+QLabel#modeBanner {
+    font-size: 16px;
+    font-weight: 700;
+    color: #d9b8ff;
+    padding: 6px 0;
+}
+
+QLabel#activityLabel {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+QLabel#detailLabel {
+    color: #9a98a2;
+}
+
+QLabel#gaugeTitle {
+    color: #b8b8c0;
+    font-weight: 600;
+}
+
+QLabel#resetLabel {
+    color: #777580;
+    font-size: 11px;
+}
+
+QLabel#connLine {
+    color: #9a98a2;
+    font-size: 12px;
+}
+
+QLabel#warningLabel {
+    color: #e0a83c;
+    font-size: 12px;
+}
+
+QLabel#tileTitle {
+    font-weight: 600;
+}
+
+QFrame#card, QFrame#connectionCard, QFrame#gaugeBlock, QFrame#expressionTile {
+    background-color: #18181c;
+    border: 1px solid #232327;
+    border-radius: 10px;
+    padding: 10px;
+}
+
+QFrame#expressionTile {
+    padding: 8px;
+}
+
+QPushButton {
+    background-color: #201f26;
+    border: 1px solid #322f3d;
+    border-radius: 6px;
+    padding: 7px 14px;
+    color: #e8e6e3;
+}
+
+QPushButton:hover {
+    background-color: #2a2732;
+    border-color: #a97cf5;
+}
+
+QPushButton:pressed {
+    background-color: #3a2f55;
+}
+
+QPushButton:disabled {
+    color: #5c5a63;
+    border-color: #232327;
+}
+
+QPushButton#quickSwitchBtn {
+    background-color: #241f33;
+    border: 1px solid #4a3a70;
+}
+
+QPushButton#quickSwitchBtn:hover {
+    background-color: #3a2f55;
+    border-color: #a97cf5;
+}
+
+QCheckBox {
+    spacing: 8px;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #4a4a52;
+    border-radius: 3px;
+    background-color: #1b1b1f;
+}
+
+QCheckBox::indicator:checked {
+    background-color: #a97cf5;
+    border-color: #a97cf5;
+}
+
+QSpinBox {
+    background-color: #1b1b1f;
+    border: 1px solid #322f3d;
+    border-radius: 5px;
+    padding: 4px 8px;
+    min-width: 70px;
+}
+
+QSpinBox:focus {
+    border-color: #a97cf5;
+}
+
+QProgressBar {
+    background-color: #1b1b1f;
+    border: 1px solid #232327;
+    border-radius: 8px;
+    text-align: center;
+    color: #e8e6e3;
+}
+
+QProgressBar::chunk {
+    border-radius: 8px;
+    background-color: #43c17a; /* overridden per-value in main_window.py */
+}
+
+QScrollArea {
+    border: none;
+}
+
+QScrollBar:vertical {
+    background: #121214;
+    width: 10px;
+    margin: 0;
+}
+
+QScrollBar::handle:vertical {
+    background: #322f3d;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #4a3a70;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0;
+}
+
+QSplitter::handle {
+    background-color: #232327;
+    width: 2px;
+}
+
+QMessageBox {
+    background-color: #18181c;
+}
