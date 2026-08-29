@@ -89,8 +89,8 @@ static void _render_percentage() {
     // state transitions, so the number, the arc, and the mascot's mood agree.
     uint16_t color = COLOR_GAUGE_GREEN;
     int val = atoi(_pct_text[0] == '~' ? _pct_text + 1 : _pct_text);
-    if (val >= TOKEN_LOW_PCT) color = COLOR_GAUGE_RED;
-    else if (val >= TOKEN_WARNING_PCT) color = COLOR_GAUGE_YELLOW;
+    if (val >= g_app_data.tokens.low_pct) color = COLOR_GAUGE_RED;
+    else if (val >= g_app_data.tokens.warning_pct) color = COLOR_GAUGE_YELLOW;
     
     // Draw text
     TextRenderer::draw_string(GAUGE_CENTER_X, PCT_TEXT_Y, _pct_text, color, true, 4);
@@ -117,8 +117,8 @@ static void _render_weekly_badge() {
     // Same thresholds as _render_percentage()/GaugeRenderer::get_color(), kept
     // at scale 1 with a dim base color so it never competes with the primary number.
     uint16_t color = COLOR_TEXT_DIM;
-    if (_weekly_pct_cached >= TOKEN_LOW_PCT) color = COLOR_GAUGE_RED;
-    else if (_weekly_pct_cached >= TOKEN_WARNING_PCT) color = COLOR_GAUGE_YELLOW;
+    if (_weekly_pct_cached >= g_app_data.tokens.low_pct) color = COLOR_GAUGE_RED;
+    else if (_weekly_pct_cached >= g_app_data.tokens.warning_pct) color = COLOR_GAUGE_YELLOW;
 
     TextRenderer::draw_string(GAUGE_CENTER_X, WEEKLY_BADGE_Y, _weekly_badge_text, color, true, 1);
 }

@@ -3,6 +3,7 @@
 #include "../config/config.h"
 #include "../utils/math_utils.h"
 #include "../utils/debug.h"
+#include "../state/app_state.h"
 
 #include <math.h>
 
@@ -33,8 +34,8 @@ void GaugeRenderer::init() {
 uint16_t GaugeRenderer::get_color(float percentage) {
     // Same thresholds as _render_percentage()'s number color and the
     // SAD/LOW_TOKENS state transitions, so arc/number/mascot mood agree.
-    if (percentage >= (TOKEN_LOW_PCT / 100.0f)) return COLOR_GAUGE_RED;
-    if (percentage >= (TOKEN_WARNING_PCT / 100.0f)) return COLOR_GAUGE_YELLOW;
+    if (percentage >= (g_app_data.tokens.low_pct / 100.0f)) return COLOR_GAUGE_RED;
+    if (percentage >= (g_app_data.tokens.warning_pct / 100.0f)) return COLOR_GAUGE_YELLOW;
     if (_current_mode == GaugeRenderer::GAUGE_MODE_CYBERPUNK) {
         // Solid cyan for cool state
         return 0x07FF; // Cyan

@@ -24,6 +24,12 @@ DEFAULT_MINIMIZE_TO_TRAY = True
 DEFAULT_START_WITH_WINDOWS = True
 DEFAULT_LANGUAGE = "pt"
 
+# Usage-% thresholds that drive LOW_TOKENS/SAD/ENDING on the device —
+# mirrors src/config/config.h's TOKEN_WARNING_PCT/TOKEN_LOW_PCT/TOKEN_CRITICAL_PCT.
+DEFAULT_TOKEN_WARNING_PCT = 50
+DEFAULT_TOKEN_LOW_PCT = 80
+DEFAULT_TOKEN_CRITICAL_PCT = 95
+
 
 def _settings():
     return QSettings(ORG_NAME, APP_NAME)
@@ -79,6 +85,30 @@ def get_language():
 
 def set_language(code):
     _settings().setValue("language", code if code in ("pt", "en") else DEFAULT_LANGUAGE)
+
+
+def get_token_warning_pct():
+    return int(_settings().value("token_warning_pct", DEFAULT_TOKEN_WARNING_PCT))
+
+
+def set_token_warning_pct(pct):
+    _settings().setValue("token_warning_pct", int(pct))
+
+
+def get_token_low_pct():
+    return int(_settings().value("token_low_pct", DEFAULT_TOKEN_LOW_PCT))
+
+
+def set_token_low_pct(pct):
+    _settings().setValue("token_low_pct", int(pct))
+
+
+def get_token_critical_pct():
+    return int(_settings().value("token_critical_pct", DEFAULT_TOKEN_CRITICAL_PCT))
+
+
+def set_token_critical_pct(pct):
+    _settings().setValue("token_critical_pct", int(pct))
 
 
 def _to_bool(val):

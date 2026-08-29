@@ -139,6 +139,14 @@ bool ApiClient::fetch_status() {
     if (doc["pi"].is<uint32_t>()) g_app_data.tokens.poll_interval_sec = doc["pi"].as<uint32_t>();
     if (doc["ok"].is<bool>()) g_app_data.tokens.valid = doc["ok"].as<bool>();
     if (doc["st"].is<bool>()) g_app_data.tokens.stale = doc["st"].as<bool>();
+
+    // GUI-configurable usage-% thresholds (Settings page). Omitted entirely
+    // by payloads that don't set them (e.g. the CLI) - the field just keeps
+    // whatever it was (config.h's TOKEN_*_PCT on first boot), same pattern
+    // as 'lang' below.
+    if (doc["twp"].is<uint8_t>()) g_app_data.tokens.warning_pct = doc["twp"].as<uint8_t>();
+    if (doc["tlp"].is<uint8_t>()) g_app_data.tokens.low_pct = doc["tlp"].as<uint8_t>();
+    if (doc["tcp"].is<uint8_t>()) g_app_data.tokens.critical_pct = doc["tcp"].as<uint8_t>();
     
     if (doc["src"].is<const char*>()) {
         strncpy(g_app_data.tokens.source, doc["src"].as<const char*>(), sizeof(g_app_data.tokens.source) - 1);

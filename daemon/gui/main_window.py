@@ -802,6 +802,54 @@ class SettingsPage(QWidget):
 
         root.addWidget(form)
 
+        # --- Token usage thresholds -----------------------------------
+        thresholds_card = QFrame()
+        thresholds_card.setObjectName("card")
+        thresholds_layout = QVBoxLayout(thresholds_card)
+
+        self.token_thresholds_title = QLabel()
+        self.token_thresholds_title.setObjectName("sectionLabel")
+        thresholds_layout.addWidget(self.token_thresholds_title)
+
+        self.token_thresholds_help = QLabel()
+        self.token_thresholds_help.setWordWrap(True)
+        thresholds_layout.addWidget(self.token_thresholds_help)
+
+        warning_row = QHBoxLayout()
+        self.token_warning_label = QLabel()
+        warning_row.addWidget(self.token_warning_label)
+        self.token_warning_spin = QSpinBox()
+        self.token_warning_spin.setRange(1, 98)
+        self.token_warning_spin.setValue(gui_settings.get_token_warning_pct())
+        self.token_warning_spin.valueChanged.connect(self._on_token_warning_changed)
+        warning_row.addWidget(self.token_warning_spin)
+        warning_row.addStretch(1)
+        thresholds_layout.addLayout(warning_row)
+
+        low_row = QHBoxLayout()
+        self.token_low_label = QLabel()
+        low_row.addWidget(self.token_low_label)
+        self.token_low_spin = QSpinBox()
+        self.token_low_spin.setRange(2, 99)
+        self.token_low_spin.setValue(gui_settings.get_token_low_pct())
+        self.token_low_spin.valueChanged.connect(self._on_token_low_changed)
+        low_row.addWidget(self.token_low_spin)
+        low_row.addStretch(1)
+        thresholds_layout.addLayout(low_row)
+
+        critical_row = QHBoxLayout()
+        self.token_critical_label = QLabel()
+        critical_row.addWidget(self.token_critical_label)
+        self.token_critical_spin = QSpinBox()
+        self.token_critical_spin.setRange(3, 100)
+        self.token_critical_spin.setValue(gui_settings.get_token_critical_pct())
+        self.token_critical_spin.valueChanged.connect(self._on_token_critical_changed)
+        critical_row.addWidget(self.token_critical_spin)
+        critical_row.addStretch(1)
+        thresholds_layout.addLayout(critical_row)
+
+        root.addWidget(thresholds_card)
+
         about = QFrame()
         about.setObjectName("card")
         about_layout = QVBoxLayout(about)
@@ -828,6 +876,11 @@ class SettingsPage(QWidget):
         self.port_label.setText(i18n.tr("settings.port_label"))
         self.port_notice.setText(i18n.tr("settings.port_notice"))
         self.poll_label.setText(i18n.tr("settings.poll_interval_label"))
+        self.token_thresholds_title.setText(i18n.tr("settings.token_thresholds_title"))
+        self.token_thresholds_help.setText(i18n.tr("settings.token_thresholds_help"))
+        self.token_warning_label.setText(i18n.tr("settings.token_warning_label"))
+        self.token_low_label.setText(i18n.tr("settings.token_low_label"))
+        self.token_critical_label.setText(i18n.tr("settings.token_critical_label"))
         self.autostart_check.setText(i18n.tr("settings.autostart_label"))
         self.tray_check.setText(i18n.tr("settings.tray_label"))
         self.about_title.setText(i18n.tr("settings.about_title"))
@@ -848,6 +901,51 @@ class SettingsPage(QWidget):
     def _on_poll_changed(self, value):
         gui_settings.set_poll_interval(value)
         self.controller.set_poll_interval(value)
+
+    # Each threshold must stay strictly below the next one (warning < low <
+    # critical) - a spin box that crosses its neighbor nudges it out of the
+    # way instead of allowing an order that would never trigger on the device.
+    def _on_token_warning_changed(self, value):
+        if value >= self.token_low_spin.value():
+            self.token_low_spin.blockSignals(True)
+            self.token_low_spin.setValue(value + 1)
+            self.token_low_spin.blockSignals(False)
+            if self.token_low_spin.value() >= self.token_critical_spin.value():
+                self.token_critical_spin.blockSignals(True)
+                self.token_critical_spin.setValue(self.token_low_spin.value() + 1)
+                self.token_critical_spin.blockSignals(False)
+        self._save_token_thresholds()
+
+    def _on_token_low_changed(self, value):
+        if value <= self.token_warning_spin.value():
+            self.token_warning_spin.blockSignals(True)
+            self.token_warning_spin.setValue(value - 1)
+            self.token_warning_spin.blockSignals(False)
+        if value >= self.token_critical_spin.value():
+            self.token_critical_spin.blockSignals(True)
+            self.token_critical_spin.setValue(value + 1)
+            self.token_critical_spin.blockSignals(False)
+        self._save_token_thresholds()
+
+    def _on_token_critical_changed(self, value):
+        if value <= self.token_low_spin.value():
+            self.token_low_spin.blockSignals(True)
+            self.token_low_spin.setValue(value - 1)
+            self.token_low_spin.blockSignals(False)
+            if self.token_low_spin.value() <= self.token_warning_spin.value():
+                self.token_warning_spin.blockSignals(True)
+                self.token_warning_spin.setValue(self.token_low_spin.value() - 1)
+                self.token_warning_spin.blockSignals(False)
+        self._save_token_thresholds()
+
+    def _save_token_thresholds(self):
+        warning = self.token_warning_spin.value()
+        low = self.token_low_spin.value()
+        critical = self.token_critical_spin.value()
+        gui_settings.set_token_warning_pct(warning)
+        gui_settings.set_token_low_pct(low)
+        gui_settings.set_token_critical_pct(critical)
+        self.controller.set_token_thresholds(warning, low, critical)
 
     def _on_autostart_toggled(self, checked):
         ok = gui_settings.set_start_with_windows(checked)

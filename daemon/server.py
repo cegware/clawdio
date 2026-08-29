@@ -19,7 +19,10 @@ _shared_state = {
         "act": "idle",
         "det": "",
         "src": "jsonl",
-        "lang": "pt"
+        "lang": "pt",
+        # Usage-% thresholds that drive LOW_TOKENS/SAD/ENDING on the device
+        # (see gui/settings.py for the GUI-configurable defaults they mirror).
+        "twp": 50, "tlp": 80, "tcp": 95
     },
     "lock": threading.Lock()
 }

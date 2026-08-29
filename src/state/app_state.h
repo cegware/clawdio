@@ -71,6 +71,13 @@ typedef struct {
     bool     stale;             // 'st': data is old but reused
     bool     fresh;             // Has been updated since last read
     char     source[8];         // 'src': "jsonl" or "api"
+    // Usage-% thresholds that drive STATE_LOW_TOKENS/SAD/ENDING (see
+    // state_machine.cpp). Sent by the daemon as 'twp'/'tlp'/'tcp', GUI-
+    // configurable (Settings page); default to config.h's TOKEN_*_PCT
+    // when the daemon doesn't send them (e.g. the CLI).
+    uint8_t  warning_pct;       // 'twp': >= this -> LOW_TOKENS
+    uint8_t  low_pct;           // 'tlp': >= this -> SAD
+    uint8_t  critical_pct;      // 'tcp': >= this -> ENDING/OVERLOADED
 } token_data_t;
 
 // --- Shared App Data (protected by mutex) ---

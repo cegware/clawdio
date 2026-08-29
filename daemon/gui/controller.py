@@ -154,6 +154,17 @@ class DaemonController(QObject):
             return
         server.update_state({"lang": code})
 
+    def set_token_thresholds(self, warning_pct, low_pct, critical_pct):
+        """Pushes the GUI's usage-% thresholds into the shared state, same
+        relay pattern as set_language() - the firmware reads 'twp'/'tlp'/'tcp'
+        to decide when to switch to LOW_TOKENS/SAD/ENDING and to color the
+        gauge, instead of relying purely on its own config.h defaults."""
+        server.update_state({
+            "twp": int(warning_pct),
+            "tlp": int(low_pct),
+            "tcp": int(critical_pct),
+        })
+
     # ------------------------------------------------------------------
     # Automatic mode
     # ------------------------------------------------------------------

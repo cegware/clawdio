@@ -3,4 +3,4 @@ requests==2.31.0
 python-dotenv==1.0.1
 rich==15.0.0
 PyQt6==6.7.1
-Pillow==10.4.0
+Pillow==12.3.0

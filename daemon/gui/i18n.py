@@ -129,6 +129,28 @@ STRINGS = {
         "pt": "Intervalo de consulta à API (segundos):",
         "en": "API polling interval (seconds):",
     },
+    "settings.token_thresholds_title": {
+        "pt": "Limites de uso de tokens",
+        "en": "Token usage thresholds",
+    },
+    "settings.token_thresholds_help": {
+        "pt": "Definem em que % de uso da sessão o mascote começa a avisar. "
+              "Cada limite é ajustado automaticamente para não ultrapassar o próximo.",
+        "en": "Control at what session usage % the mascot starts warning you. "
+              "Each threshold auto-adjusts so it never overtakes the next one.",
+    },
+    "settings.token_warning_label": {
+        "pt": "Aviso (Tokens Baixos) a partir de (%):",
+        "en": "Warning (Low Tokens) from (%):",
+    },
+    "settings.token_low_label": {
+        "pt": "Triste a partir de (%):",
+        "en": "Sad from (%):",
+    },
+    "settings.token_critical_label": {
+        "pt": "Acabando a partir de (%):",
+        "en": "Ending from (%):",
+    },
     "settings.autostart_label": {
         "pt": "Iniciar com o Windows",
         "en": "Start with Windows",

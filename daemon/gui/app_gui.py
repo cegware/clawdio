@@ -128,6 +128,13 @@ def main():
     # away, so the firmware gets the right "lang" on its very first poll
     # instead of only after the user next touches the Settings dropdown.
     controller.set_language(gui_settings.get_language())
+    # Same idea, for the usage-% thresholds (Settings page): relay the saved
+    # values right away instead of waiting for the user to touch the sliders.
+    controller.set_token_thresholds(
+        gui_settings.get_token_warning_pct(),
+        gui_settings.get_token_low_pct(),
+        gui_settings.get_token_critical_pct(),
+    )
 
     main_window = MainWindow(controller)
     tray = TrayIcon(controller, main_window, app)

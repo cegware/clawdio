@@ -202,6 +202,9 @@ bool StateMachine::evaluate() {
     wifi_status_t wifi = g_app_data.wifi_status;
     activity_t    activity = g_app_data.activity;
     uint8_t       session_pct = g_app_data.tokens.session_pct;
+    uint8_t       warning_pct  = g_app_data.tokens.warning_pct;
+    uint8_t       low_pct      = g_app_data.tokens.low_pct;
+    uint8_t       critical_pct = g_app_data.tokens.critical_pct;
     
     switch (_current_state) {
         
@@ -279,9 +282,9 @@ bool StateMachine::evaluate() {
             if (activity == ACTIVITY_LOGIN_REQUIRED) { next = STATE_LOGIN_REQUIRED; break; }
 
             // Token-based transitions (session_pct is usage %, so higher is worse)
-            if (session_pct >= TOKEN_CRITICAL_PCT) { next = STATE_ENDING; break; }
-            if (session_pct >= TOKEN_LOW_PCT)      { next = STATE_SAD; break; }
-            if (session_pct >= TOKEN_WARNING_PCT)  { next = STATE_LOW_TOKENS; break; }
+            if (session_pct >= critical_pct) { next = STATE_ENDING; break; }
+            if (session_pct >= low_pct)      { next = STATE_SAD; break; }
+            if (session_pct >= warning_pct)  { next = STATE_LOW_TOKENS; break; }
             
             // Idle timeout → sleeping
             _idle_counter_ms += LOGIC_TICK_MS;
@@ -367,22 +370,44 @@ bool StateMachine::evaluate() {
         
         // --- LOW_TOKENS ---
         case STATE_LOW_TOKENS:
-            if (session_pct < TOKEN_WARNING_PCT) { next = STATE_IDLE; break; }
-            if (session_pct >= TOKEN_LOW_PCT) { next = STATE_SAD; break; }
-            // Still allow activity transitions
+            if (session_pct < warning_pct) { next = STATE_IDLE; break; }
+            if (session_pct >= low_pct) { next = STATE_SAD; break; }
+            // Low tokens is a warning overlay, not a lockout — keep reflecting
+            // Claude's real activity exactly like STATE_IDLE does, instead of
+            // freezing on the low-token face while work keeps happening.
             if (activity == ACTIVITY_THINKING) { next = STATE_THINKING; break; }
+            if (activity == ACTIVITY_READING)  { next = STATE_READING;  break; }
+            if (activity == ACTIVITY_WRITING)  { next = STATE_WORKING;  break; }
+            if (activity == ACTIVITY_BUILDING) { next = STATE_COMPILING; break; }
+            if (activity == ACTIVITY_ERROR)    { next = STATE_ERROR;    break; }
+            if (activity == ACTIVITY_RATE_LIMIT) { next = STATE_RATE_LIMITED; break; }
+            if (activity == ACTIVITY_LOGIN_REQUIRED) { next = STATE_LOGIN_REQUIRED; break; }
             break;
-        
+
         // --- SAD ---
         case STATE_SAD:
-            if (session_pct < TOKEN_LOW_PCT) { next = STATE_LOW_TOKENS; break; }
-            if (session_pct >= TOKEN_CRITICAL_PCT) { next = STATE_ENDING; break; }
+            if (session_pct < low_pct) { next = STATE_LOW_TOKENS; break; }
+            if (session_pct >= critical_pct) { next = STATE_ENDING; break; }
+            if (activity == ACTIVITY_THINKING) { next = STATE_THINKING; break; }
+            if (activity == ACTIVITY_READING)  { next = STATE_READING;  break; }
+            if (activity == ACTIVITY_WRITING)  { next = STATE_WORKING;  break; }
+            if (activity == ACTIVITY_BUILDING) { next = STATE_COMPILING; break; }
+            if (activity == ACTIVITY_ERROR)    { next = STATE_ERROR;    break; }
+            if (activity == ACTIVITY_RATE_LIMIT) { next = STATE_RATE_LIMITED; break; }
+            if (activity == ACTIVITY_LOGIN_REQUIRED) { next = STATE_LOGIN_REQUIRED; break; }
             break;
-        
+
         // --- ENDING ---
         case STATE_ENDING:
-            if (session_pct < TOKEN_CRITICAL_PCT) { next = STATE_SAD; break; }
+            if (session_pct < critical_pct) { next = STATE_SAD; break; }
             if (session_pct >= 100) { next = STATE_OVERLOADED; break; }
+            if (activity == ACTIVITY_THINKING) { next = STATE_THINKING; break; }
+            if (activity == ACTIVITY_READING)  { next = STATE_READING;  break; }
+            if (activity == ACTIVITY_WRITING)  { next = STATE_WORKING;  break; }
+            if (activity == ACTIVITY_BUILDING) { next = STATE_COMPILING; break; }
+            if (activity == ACTIVITY_ERROR)    { next = STATE_ERROR;    break; }
+            if (activity == ACTIVITY_RATE_LIMIT) { next = STATE_RATE_LIMITED; break; }
+            if (activity == ACTIVITY_LOGIN_REQUIRED) { next = STATE_LOGIN_REQUIRED; break; }
             break;
         
         // --- OVERLOADED ---
