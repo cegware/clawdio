@@ -60,6 +60,8 @@ def run_automatic(poll_interval, watcher, stop_event=None):
         token = get_claude_token()
         if not token:
             logging.error("No token found. Please run 'claude login'.")
+            # Retry at the normal poll interval instead of every loop tick (1s).
+            last_api_fetch_time = time.time()
             payload = {"ok": False, "st": False, "err": "no_token"}
             _apply_estimate(payload)
             server.update_state(payload)

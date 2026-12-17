@@ -35,6 +35,11 @@ def _enforce_single_instance():
     from gui import i18n
 
     shared_mem = QSharedMemory(SINGLE_INSTANCE_KEY)
+    # On macOS/Linux a System V segment outlives a killed process. Attaching
+    # then detaching destroys it if nobody else holds it (stale), but leaves
+    # it alone when a live instance is still attached.
+    if sys.platform != "win32" and shared_mem.attach():
+        shared_mem.detach()
     # attach() succeeding means a live instance already owns this segment.
     if shared_mem.attach():
         QApplication.instance() or QApplication(sys.argv)
