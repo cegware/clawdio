@@ -100,6 +100,15 @@ Clawdio includes an easy-to-install Windows companion application.
 2. Run it (no admin rights needed).
 3. It starts automatically with Windows and sits in the system tray.
 
+### 2b. The Software (macOS, from source)
+The same companion app runs on macOS from source (Python 3.12 recommended):
+```bash
+python3 -m venv daemon/.venv
+daemon/.venv/bin/pip install -r daemon/requirements.txt
+daemon/.venv/bin/python daemon/gui/app_gui.py
+```
+On macOS, Claude Code keeps its login in the Keychain (item `Claude Code-credentials`); the app reads it from there, so just make sure you are logged in with `claude`. macOS may ask once to allow access to that Keychain item.
+
 ### 3. The WiFi Setup Portal
 Clawdio has a self-hosted WiFi setup portal.
 1. If it has no WiFi credentials, it broadcasts a network named **`ClawdIO-Setup`**.
@@ -122,6 +131,10 @@ pio run -t upload
 # Watch logs
 pio device monitor
 ```
+
+Before building, copy `src/config/secrets.example.h` to `src/config/secrets.h` (it is git-ignored). WiFi credentials there are optional, since the setup portal can provide them. Set `API_ENDPOINT` to your PC's address if the ESP32 and the PC are on different subnets or VLANs: automatic discovery uses UDP broadcast and cannot reach across them.
+
+The clock used for the greetings defaults to GMT-3. Change `TIME_ZONE` in `src/config/config.h` to a [POSIX TZ string](https://github.com/nayarsystems/posix_tz_db/blob/master/zones.csv) for your region, e.g. `"CET-1CEST,M3.5.0,M10.5.0/3"` for Central Europe.
 
 ### Building the Windows Installer
 If you want to build the `.exe` yourself instead of downloading from Releases:
