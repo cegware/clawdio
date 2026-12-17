@@ -150,9 +150,9 @@ void GC9A01::init() {
     
     // Setup PWM for backlight
     if (PIN_TFT_BL >= 0) {
-        ledcSetup(BL_PWM_CHANNEL, BL_PWM_FREQ, BL_PWM_RESOLUTION);
-        ledcAttachPin(PIN_TFT_BL, BL_PWM_CHANNEL);
-        ledcWrite(BL_PWM_CHANNEL, 0);  // Start with backlight off
+        // Arduino-ESP32 3.x LEDC API: channels are assigned per pin
+        ledcAttachChannel(PIN_TFT_BL, BL_PWM_FREQ, BL_PWM_RESOLUTION, BL_PWM_CHANNEL);
+        ledcWrite(PIN_TFT_BL, 0);  // Start with backlight off
     }
     
     // Initialize SPI (FSPI is the general-purpose SPI host on ESP32-C3)
@@ -278,6 +278,6 @@ void GC9A01::draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 
 void GC9A01::set_backlight(uint8_t brightness) {
     if (PIN_TFT_BL >= 0) {
-        ledcWrite(BL_PWM_CHANNEL, brightness);
+        ledcWrite(PIN_TFT_BL, brightness);
     }
 }

@@ -8,7 +8,11 @@
 #define DEBUG_ENABLED  1
 
 #if DEBUG_ENABLED
-    #define DBG_INIT(baud)     Serial.begin(baud); while(!Serial) { delay(10); }
+    // Serial is only "true" once a host has the USB serial port open, so never
+    // block on it: with no monitor attached the firmware would hang here forever.
+    #define DBG_INIT(baud)     do { Serial.begin(baud); Serial.setTxTimeoutMs(0); \
+                                    uint32_t _t0 = millis(); \
+                                    while (!Serial && millis() - _t0 < 1500) { delay(10); } } while (0)
     #define DBG(tag, fmt, ...) Serial.printf("[%8lu][%-6s] " fmt "\n", millis(), tag, ##__VA_ARGS__)
     #define DBG_PLAIN(fmt, ...) Serial.printf(fmt, ##__VA_ARGS__)
 #else
