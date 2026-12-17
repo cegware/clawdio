@@ -20,6 +20,11 @@ static WiFiUDP _udp;
 static String _dynamic_endpoint = "";
 static const int DISCOVERY_PORT = 52944;
 
+// True when secrets.h sets a real endpoint (anything but the example address).
+static bool has_fixed_endpoint() {
+    return strlen(API_ENDPOINT) > 0 && strstr(API_ENDPOINT, "192.168.1.100") == nullptr;
+}
+
 void ApiClient::init() {
     LOG_API("API Client initialized");
     LOG_API("Default Endpoint: %s", API_ENDPOINT);
@@ -27,7 +32,15 @@ void ApiClient::init() {
 
 bool ApiClient::discover_server() {
     if (_dynamic_endpoint.length() > 0) return true;
-    
+
+    // A fixed endpoint in secrets.h wins: UDP broadcast does not cross
+    // subnets/VLANs, so waiting for discovery there only delays every reconnect.
+    if (has_fixed_endpoint()) {
+        _dynamic_endpoint = API_ENDPOINT;
+        LOG_API("Using fixed endpoint: %s", API_ENDPOINT);
+        return true;
+    }
+
     LOG_API("Starting UDP Discovery...");
     DisplayEngine::update_notification(L("Procurando PC...", "Searching for PC..."));
     

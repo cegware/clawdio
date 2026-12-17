@@ -11,3 +11,6 @@ __pycache__/
 installer/dist/
 installer/build/
 installer/.venv/
+
+# Local credentials (copy of secrets.example.h)
+src/config/secrets.h

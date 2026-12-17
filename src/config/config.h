@@ -191,3 +191,13 @@
 
 // RGB565 helper macro
 #define RGB565(r, g, b)  (((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3))
+
+// =============================================================
+// Time
+// =============================================================
+// POSIX TZ string used for the contextual greetings (handles DST).
+// Examples: "<-03>3" (Brazil, GMT-3), "CET-1CEST,M3.5.0,M10.5.0/3" (Central Europe),
+// "EST5EDT,M3.2.0,M11.1.0" (US Eastern), "GMT0BST,M3.5.0/1,M10.5.0" (UK).
+#ifndef TIME_ZONE
+#define TIME_ZONE "<-03>3"
+#endif

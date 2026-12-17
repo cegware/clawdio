@@ -30,7 +30,8 @@ void WiFiManager::connect() {
         WifiProvisioning::get_credentials(ssid, sizeof(ssid), pass, sizeof(pass));
     } else {
         // Fallback to secrets.h or enter setup mode if secrets are default
-        if (strlen(WIFI_SSID) > 0 && strcmp(WIFI_SSID, "YOUR_WIFI_SSID") != 0) {
+        if (strlen(WIFI_SSID) > 0 && strcmp(WIFI_SSID, "YOUR_WIFI_SSID") != 0 &&
+            strcmp(WIFI_SSID, "your-wifi-ssid") != 0) {
             strncpy(ssid, WIFI_SSID, sizeof(ssid) - 1);
             strncpy(pass, WIFI_PASSWORD, sizeof(pass) - 1);
         } else {
@@ -56,8 +57,8 @@ void WiFiManager::connect() {
         LOG_WIFI("Connected! IP: %s, RSSI: %d dBm", 
                  WiFi.localIP().toString().c_str(), WiFi.RSSI());
                  
-        // Sync time for contextual greetings (GMT-3 for Brazil)
-        configTime(-10800, 0, "pool.ntp.org");
+        // Sync time for contextual greetings (timezone set in config.h)
+        configTzTime(TIME_ZONE, "pool.ntp.org");
     } else {
         g_app_data.wifi_status = APP_WIFI_FAILED;
         LOG_WIFI("Connection failed (status: %d)", WiFi.status());
