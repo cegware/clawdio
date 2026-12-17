@@ -25,6 +25,15 @@ TOOL_ACTIVITY_MAP = {
 # firmware never has to re-derive that geometry just to shorten a string.
 MAX_DETAIL_LEN = 24
 
+# While a turn is in progress (user prompt sent, no final reply yet) the
+# activity is kept on screen even if the transcript stays quiet, e.g. while
+# Claude thinks or a long command runs. This is only a safety net for turns
+# that end without a final reply (crash, killed session).
+TURN_STALE_S = 300
+# Outside a turn: how long the last activity / the "done" face stays up.
+IDLE_AFTER_S = 10
+DONE_HOLD_S = 15
+
 def _truncate(text, n=MAX_DETAIL_LEN):
     text = text.strip()
     if len(text) <= n:
@@ -69,6 +78,7 @@ class JsonlWatcher:
         self.current_activity = "idle"
         self.current_detail = ""
         self.last_activity_time = 0
+        self.turn_active = False
         self.lock = threading.Lock()
         self.running = False
         self.thread = None
@@ -88,23 +98,29 @@ class JsonlWatcher:
         if self.thread:
             self.thread.join(timeout=2)
 
+    def _is_stale(self, now):
+        """True when the current activity should fall back to idle."""
+        elapsed = now - self.last_activity_time
+        if self.turn_active:
+            return elapsed > TURN_STALE_S
+        if self.current_activity == "done":
+            return elapsed > DONE_HOLD_S
+        return elapsed > IDLE_AFTER_S
+
     def get_activity(self):
         with self.lock:
-            # If no activity detected in the last 10 seconds, revert to idle
-            if time.time() - self.last_activity_time > 10:
-                # If we were "done" let it persist a bit longer to show the happy face
-                if self.current_activity != "done" or time.time() - self.last_activity_time > 15:
-                    self.current_activity = "idle"
-                    self.current_detail = ""
+            if self.current_activity != "idle" and self._is_stale(time.time()):
+                self.current_activity = "idle"
+                self.current_detail = ""
+                self.turn_active = False
             return self.current_activity
 
     def get_detail(self):
         # Mirrors get_activity()'s staleness check without re-mutating state,
         # so it stays correct regardless of call order between the two.
         with self.lock:
-            if time.time() - self.last_activity_time > 10:
-                if self.current_activity != "done" or time.time() - self.last_activity_time > 15:
-                    return ""
+            if self._is_stale(time.time()):
+                return ""
             return self.current_detail
 
     def _run_loop(self):
@@ -198,54 +214,95 @@ class JsonlWatcher:
             # File shrunk (truncated?), reset size
             self.last_known_sizes[file_path] = file_size
 
+    @staticmethod
+    def _user_kind(msg):
+        """Classifies a transcript "user" entry: "prompt" (a real message from
+        the person), "tool_result" (output of a tool Claude ran) or
+        "interrupted" (the person stopped the turn)."""
+        content = msg.get("content")
+        if isinstance(content, str):
+            text = content
+        elif isinstance(content, list):
+            if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+                return "tool_result"
+            text = " ".join(b.get("text", "") for b in content
+                            if isinstance(b, dict) and b.get("type") == "text")
+        else:
+            text = ""
+        if "[Request interrupted" in text:
+            return "interrupted"
+        return "prompt"
+
     def _process_new_lines(self, lines):
-        # We process the lines to figure out what Claude is doing right now
+        # Figures out what Claude is doing from the transcript lines written
+        # since the last scan. A turn runs from the person's prompt to the
+        # assistant reply whose stop_reason is "end_turn".
         with self.lock:
             self.last_activity_time = time.time()
-            
+
             for line in lines:
                 try:
                     obj = json.loads(line)
-                    t = obj.get("type")
-                    
-                    # --- Claude Code Format ---
-                    if t == "queue-operation":
-                        op = obj.get("operation")
-                        if op == "enqueue":
-                            self.current_activity = "thinking"
-                            self.current_detail = ""  # genuine reasoning has no file/command to show
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(obj, dict) or obj.get("isSidechain"):
+                    continue
+                t = obj.get("type")
+                msg = obj.get("message") if isinstance(obj.get("message"), dict) else {}
 
-                    elif t == "assistant":
-                        msg = obj.get("message", {})
-                        content = msg.get("content", [])
+                if t == "queue-operation" and obj.get("operation") == "enqueue":
+                    self.turn_active = True
+                    self.current_activity = "thinking"
+                    self.current_detail = ""
 
-                        tools = []
-                        text_snippet = ""
-
-                        if isinstance(content, list):
-                            for block in content:
-                                if isinstance(block, dict):
-                                    if block.get("type") == "tool_use":
-                                        tools.append((block.get("name"), block.get("input", {})))
-                                    elif block.get("type") == "text" and not text_snippet:
-                                        txt = (block.get("text") or "").strip().replace("\n", " ")
-                                        if txt:
-                                            text_snippet = _truncate(txt)
-
-                        if tools:
-                            name, inp = tools[0]
-                            self.current_activity = TOOL_ACTIVITY_MAP.get(name, "working")
-                            self.current_detail = _tool_detail(name, inp)
-                        elif text_snippet:
-                            self.current_activity = "writing"
-                            self.current_detail = text_snippet
-                        else:
-                            self.current_activity = "thinking"
-                            self.current_detail = ""
-
-                    elif t == "last-prompt":
-                        self.current_activity = "done"
+                elif t == "user":
+                    kind = self._user_kind(msg)
+                    if kind == "interrupted":
+                        self.turn_active = False
+                        self.current_activity = "idle"
+                        self.current_detail = ""
+                    else:
+                        # A new prompt, or a tool result Claude now reads:
+                        # either way it is thinking about what to do next.
+                        self.turn_active = True
+                        self.current_activity = "thinking"
                         self.current_detail = ""
 
-                except json.JSONDecodeError:
-                    pass
+                elif t == "assistant":
+                    content = msg.get("content", [])
+                    tools = []
+                    text_snippet = ""
+                    if isinstance(content, list):
+                        for block in content:
+                            if not isinstance(block, dict):
+                                continue
+                            if block.get("type") == "tool_use":
+                                tools.append((block.get("name"), block.get("input", {})))
+                            elif block.get("type") == "text" and not text_snippet:
+                                txt = (block.get("text") or "").strip().replace("\n", " ")
+                                if txt:
+                                    text_snippet = _truncate(txt)
+
+                    if msg.get("stop_reason") == "end_turn":
+                        # Final reply of the turn: show the "done" face.
+                        self.turn_active = False
+                        self.current_activity = "done"
+                        self.current_detail = ""
+                    elif tools:
+                        self.turn_active = True
+                        name, inp = tools[0]
+                        self.current_activity = TOOL_ACTIVITY_MAP.get(name, "working")
+                        self.current_detail = _tool_detail(name, inp)
+                    elif text_snippet:
+                        self.turn_active = True
+                        self.current_activity = "writing"
+                        self.current_detail = text_snippet
+                    else:
+                        self.turn_active = True
+                        self.current_activity = "thinking"
+                        self.current_detail = ""
+
+                # Other entries ("last-prompt", metadata, snapshots...) say
+                # nothing about the turn: "last-prompt" in particular is
+                # written several times *during* a turn by recent Claude Code
+                # versions, so it must not be read as "done".
