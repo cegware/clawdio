@@ -101,11 +101,10 @@ Clawdio includes an easy-to-install Windows companion application.
 3. It starts automatically with Windows and sits in the system tray.
 
 ### 2b. The Software (macOS, from source)
-The same companion app runs on macOS from source (Python 3.12 recommended):
+The same companion app runs on macOS from source (Python 3.12 recommended). From the repository folder:
 ```bash
-python3 -m venv daemon/.venv
-daemon/.venv/bin/pip install -r daemon/requirements.txt
-daemon/.venv/bin/python daemon/gui/app_gui.py
+daemon/run.sh            # start in the background (sets up daemon/.venv on first run)
+daemon/run.sh status     # or: stop, restart, logs, --fg (foreground)
 ```
 On macOS, Claude Code keeps its login in the Keychain (item `Claude Code-credentials`); the app reads it from there, so just make sure you are logged in with `claude`. macOS may ask once to allow access to that Keychain item.
 
